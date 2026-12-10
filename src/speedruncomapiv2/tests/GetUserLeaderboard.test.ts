@@ -1,12 +1,12 @@
-import { assert } from "./deps.ts";
 import { GetUserLeaderboard, Language } from "../mod.ts";
+import { ok, test } from "./deps.ts";
 
-Deno.test({
-	name: "GetUserLeaderboard",
-	async fn() {
-		const actual = await GetUserLeaderboard({
-			"userId": "7j477kvj",
-		}, { language: Language.en });
-		assert(actual, "We got a response");
-	},
+test("GetUserLeaderboard", async () => {
+	const actual = await GetUserLeaderboard(
+		{
+			userId: "7j477kvj",
+		},
+		{ language: Language.en },
+	);
+	ok(actual, "We got a response");
 });

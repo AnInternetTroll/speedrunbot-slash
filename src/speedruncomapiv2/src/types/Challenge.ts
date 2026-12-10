@@ -1,4 +1,4 @@
-import { PrizeConfig } from "./PrizeConfig.ts";
+import type { PrizeConfig } from "./PrizeConfig.ts";
 
 export interface Challenge {
 	id: string;

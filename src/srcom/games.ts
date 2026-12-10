@@ -1,7 +1,15 @@
-#!/usr/bin/env -S deno run --allow-net=www.speedrun.com --allow-import=git.sr.ht,esm.sh,deno.land,raw.githubusercontent.com,jsr.io --allow-read --no-check --no-prompt --location=http://speedrunbot-slash/
+#!/usr/bin/env node
 import { MarkupType } from "./fmt.ts";
-import { CommandError, fetch, getUser, SRC_API } from "./utils.ts";
-import type { Opts } from "./utils.ts";
+import {
+	CommandError,
+	fetchWithCache,
+	getArgs,
+	getUser,
+	SRC_API,
+	standardOpts,
+	terminalOpts,
+} from "./utils.ts";
+import type { Opts, SpeedrunComData } from "./utils.ts";
 import type { SpeedrunCom } from "./types.d.ts";
 import { GetUserLeaderboard } from "../speedruncomapiv2/mod.ts";
 
@@ -10,16 +18,16 @@ interface GamesObject {
 }
 
 export async function games(
-	username: string,
-	{ outputType }: Opts & { outputType: "object" },
+	username: string | undefined,
+	{ outputType }: Opts & { outputType: typeof MarkupType.Object },
 ): Promise<GamesObject>;
 export async function games(
-	username: string,
+	username: string | undefined,
 	{ outputType }: Opts & { outputType?: MarkupType },
 ): Promise<string>;
 export async function games(
-	username: string,
-	{ outputType = MarkupType.Markdown, signal }: Opts = {},
+	username?: string,
+	{ outputType = MarkupType.Markdown, signal }: Opts = standardOpts,
 ): Promise<string | GamesObject> {
 	const output: string[] = [];
 	const games: string[] = [];
@@ -34,15 +42,19 @@ export async function games(
 		});
 	} catch (e) {
 		console.error("Error in games command, using fallback logic", e);
-		const res = await fetch(`${SRC_API}/users/${user.id}/personal-bests`, {
+		const res = await fetchWithCache(`${SRC_API}/users/${user.id}/personal-bests`, {
 			signal,
 		});
-		const runs = (await res.json()).data as {
-			place: number;
-			run: SpeedrunCom.Run;
-		}[];
+		const runs = (
+			(await res.json()) as SpeedrunComData<
+				{
+					place: number;
+					run: SpeedrunCom.Run;
+				}[]
+			>
+		)?.data;
 
-		runs.forEach((run) => {
+		runs?.forEach((run) => {
 			if (games.includes(run.run.game)) return;
 			else games.push(run.run.game);
 		});
@@ -56,5 +68,5 @@ export async function games(
 }
 
 if (import.meta.main) {
-	console.log(await games(Deno.args[0], { outputType: MarkupType.Terminal }));
+	console.log(await games(getArgs()[0], terminalOpts));
 }

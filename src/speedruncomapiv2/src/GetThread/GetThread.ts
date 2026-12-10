@@ -10,7 +10,4 @@ export const GetThread = (
 	params: GetThreadParams,
 	options: Options = { language: defaultLanguage },
 ): Promise<GetThreadResponse> =>
-	requests(
-		path,
-		{ params, ...options },
-	) as Promise<GetThreadResponse>;
+	requests(path, { params, ...options }) as Promise<GetThreadResponse>;

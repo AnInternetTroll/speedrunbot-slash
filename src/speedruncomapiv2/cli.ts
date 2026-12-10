@@ -1,8 +1,9 @@
-#!/usr/bin/env -S deno run --allow-net=www.speedrun.com
+#!/usr/bin/env node
 import { GetCommentList, GetGameData, GetSearch } from "./mod.ts";
 import { defaultLanguage } from "./src/constants.ts";
 import type { Options } from "./src/utils/mod.ts";
 import { Language } from "./src/types/language.ts";
+import { argv, exit } from "node:process";
 
 export const parseArgs = (
 	args: string[],
@@ -11,7 +12,10 @@ export const parseArgs = (
 	options: Options;
 	cmd: string;
 } => {
-	const cmd: string = args[0];
+	const cmd = args[0];
+	if (!cmd) {
+		throw new Error("No command provided");
+	}
 	const parsed: Record<string, string | boolean | number> = {};
 	const options: Options = { language: defaultLanguage };
 	// The purpose of this block is to parse `--key value --boolKey --apples 5` to {"key": "value", boolKey: true, apples: 5}
@@ -21,6 +25,7 @@ export const parseArgs = (
 	for (let i = 1, len = args.length; i < len; i++) {
 		// For example "--key"
 		const arg = args[i];
+		if (typeof arg === "undefined") continue;
 		// For example "value"
 		const nextArg = args[i + 1];
 		// We are only parsing -- arguments
@@ -36,9 +41,7 @@ export const parseArgs = (
 				else {
 					// Attempt to parse numbers
 					// TODO: What if I want a number as a string?
-					parsed[argName] = isNaN((nextArg as unknown) as number)
-						? nextArg
-						: Number(nextArg);
+					parsed[argName] = isNaN(nextArg as unknown as number) ? nextArg : Number(nextArg);
 				}
 				i++;
 			} else {
@@ -51,21 +54,18 @@ export const parseArgs = (
 };
 const commands = { GetCommentList, GetSearch, GetGameData };
 
-const { parsed, options, cmd } = parseArgs(Deno.args);
+const { parsed, options, cmd } = parseArgs(argv);
 
-if (
-	!cmd || cmd === "--help" || cmd === "-h" || cmd === "help" ||
-	cmd === "/help" || cmd === "/h"
-) {
+if (!cmd || cmd === "--help" || cmd === "-h" || cmd === "help" || cmd === "/help" || cmd === "/h") {
 	console.error("WARNING: This tool should only be used for testing purposes");
 
 	console.info(
 		"Available commands:",
-		Object.values(commands).map((c) => c.name).join(", "),
+		Object.values(commands)
+			.map((c) => c.name)
+			.join(", "),
 	);
-	console.info(
-		"For more information check the function signature in the source files",
-	);
+	console.info("For more information check the function signature in the source files");
 	console.info(
 		'To pass arguments use `--key value --boolKey --apples 5` to pass {"key": "value", boolKey: true, apples: 5}.',
 	);
@@ -75,7 +75,7 @@ if (
 	console.info(
 		"Example: ./cli.ts GetSearch --query test --limit 1 --includeGames  --language sv-SE",
 	);
-	Deno.exit(1);
+	exit(1);
 }
 
 // @ts-ignore Super janky

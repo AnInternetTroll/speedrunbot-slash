@@ -1,1 +1,11 @@
 .env
+node_modules
+.pnpm-store
+.git
+.gitignore
+*.md
+dist
+tests
+deps_testing.ts
+.containerignore
+Containerfile

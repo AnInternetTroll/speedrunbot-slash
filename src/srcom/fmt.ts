@@ -1,16 +1,20 @@
 import { bold as boldTerminal } from "../../deps_general.ts";
 
-export enum MarkupType {
-	Browser,
-	Markdown,
-	Object,
-	Plain,
-	Terminal,
-}
+export const MarkupType = {
+	Browser: "browser",
+	Markdown: "markdown",
+	Object: "object",
+	Plain: "plain",
+	Terminal: "terminal",
+} as const;
+export type MarkupType = (typeof MarkupType)[keyof typeof MarkupType];
 
-export const MARKUP: MarkupType = typeof globalThis.Deno === "undefined"
-	? MarkupType.Browser
-	: (Deno.noColor === true ? MarkupType.Plain : MarkupType.Markdown);
+export const MARKUP: MarkupType =
+	typeof globalThis?.process?.env === "undefined"
+		? MarkupType.Browser
+		: process.env.NO_COLOR
+			? MarkupType.Plain
+			: MarkupType.Markdown;
 
 export const markupTypes = [
 	MarkupType.Browser,
@@ -39,7 +43,11 @@ export function stringToMarkup(s: string | null): MarkupType | undefined {
 }
 
 export function isMarkupType(type: unknown): type is MarkupType {
-	return typeof type === "number" && markupTypes.includes(type);
+	return (
+		typeof type === "string" &&
+		// @ts-expect-error we check the type here
+		markupTypes.includes(type)
+	);
 }
 
 export class Format {
@@ -61,16 +69,16 @@ export class Format {
 	}
 
 	link(
-		link: string,
-		name: string | false = false,
+		link?: string,
+		name: string | null = null,
 		markupOpt: MarkupType = MarkupType.Plain,
 	): string {
 		switch (this.markup || markupOpt) {
 			case MarkupType.Markdown:
-				if (name) return `[${name}](${link})`;
-				/* falls through */
+				if (name && link) return `[${name}](${link})`;
+			/* falls through */
 			default:
-				return link;
+				return link || name || "";
 		}
 	}
 }

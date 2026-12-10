@@ -5,7 +5,6 @@
 ├── README.md
 └── src # Where all the code goes
 	├── client.ts # Discord bot
-	├── deploy.ts # Deno deploy file
 	└── srcom # Where speedrun.com commands go
 		├── slash_commands.ts # Commands definitons and a `ApplicationCommandsModule` to be loaded by `client.ts` or `deploy.ts`
 		├── types.d.ts # Types of the REST API of speedrun.com
@@ -18,13 +17,10 @@ preferred abbreviation of the site, such as `srcom` or `mkr` or `halo`.
 It is strongly preferred that commands can be executed outside of the context of
 a discord bot, such as `./src/srcom/whois.ts aninternettroll`.
 
-It is strongly preferred that commands don't use any `Deno` APIs, as most
-commands could be executed in the context of a browser. An exception to this can
-be if the `Deno` API works on [Deno Deploy](https://deno.com/deploy) as well.
+It is strongly preferred that commands don't use any `node` APIs, as most
+commands could be executed in the context of a browser.
 
 # Running the code
-
-Join the Discord server: https://discord.gg/P4FbDQywua
 
 Before running the bot you must first make a `.env` file in the root of the
 project and put in the following
@@ -40,41 +36,27 @@ PUBLIC_KEY="abcd"
 To run the discord bot development mode use the following command
 
 ```sh
-deno task dev
+pnpm start
 # Or if on unix
 ./mod.ts
 ```
 
-The permissions required are as follows:
-
-- allow-read
-  - Used to read the `.env` file, as well as deno's cache for some wasm modules
-- allow-env (to read `TOKEN` and `TEST_SERVER`)
-- allow-net
-  - www.speedrun.com (for the speedrun.com api)
-  - gateway.discord.gg (for websocket connection to Discord)
-  - discord.gg (for sending messages to Discord)
-
 # Code Styles
 
-This project uses the formatting rules used by default by `deno fmt` with the
+This project uses the formatting rules used by default by `oxfmt` with the
 exception of tabs instead of spaces. To format your code accordingly you can run
 the following command:
 
 ```sh
-deno task fmt
-# Or
-deno fmt --config deno.jsonc ./
+pnpm fmt
 ```
 
 # Linting rules
 
-Just the default linting rules of `deno lint`
+`oxlint` is used for linting. It can fix some rules by itself.
 
 ```sh
-deno task lint
-# Or
-deno lint .
+pnpm lint:fix
 ```
 
 # Testing
@@ -85,31 +67,25 @@ all right. There are a couple of tasks for this
 ## Formatting
 
 ```sh
-deno task fmt --check
-# Or
-deno fmt --check
+pnpm fmt:check
 ```
 
 ## Linting
 
 ```sh
-deno task lint
-# Or
-deno lint .
+pnpm lint
 ```
 
 ## Type checking
 
 ```sh
-deno task check
-# Or
-deno check main.ts
+pnpm types:check
 ```
 
 ## Tests
 
 ```sh
-deno test --allow-net
+pnpm test
 ```
 
 ## Ci
@@ -117,5 +93,5 @@ deno test --allow-net
 This is the command ran on the CI pipeline for every PR and push action
 
 ```sh
-deno task ci
+pnpm check
 ```

@@ -16,25 +16,30 @@ export interface GetCommentListResponse {
 			cannotPostReasons: string[] | undefined;
 		};
 	};
-	commentList: ({
-		id: string;
-		itemType: number;
-		itemId: string;
-		date: number;
-		userId: string;
-		text: string;
-		parentId: string;
-		deleted: false;
-	} | {
-		date: number;
-		deleted: true;
-		deletedUserId: boolean;
-		id: string;
-		itemId: string;
-		itemType: number;
-		parentId: string;
-		userId: string;
-	})[] | undefined;
+	commentList:
+		| (
+				| {
+						id: string;
+						itemType: number;
+						itemId: string;
+						date: number;
+						userId: string;
+						text: string;
+						parentId: string;
+						deleted: false;
+				  }
+				| {
+						date: number;
+						deleted: true;
+						deletedUserId: boolean;
+						id: string;
+						itemId: string;
+						itemType: number;
+						parentId: string;
+						userId: string;
+				  }
+		  )[]
+		| undefined;
 	likeList: [] | undefined;
 	userList: User[] | undefined;
 	pagination: Pagination;

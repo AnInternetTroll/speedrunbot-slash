@@ -10,7 +10,4 @@ export const GetCommentList = (
 	params: GetCommentListParams,
 	options: Options = { language: defaultLanguage },
 ): Promise<GetCommentListResponse> =>
-	requests(
-		path,
-		{ params, ...options },
-	) as Promise<GetCommentListResponse>;
+	requests(path, { params, ...options }) as Promise<GetCommentListResponse>;

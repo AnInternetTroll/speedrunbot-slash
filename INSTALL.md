@@ -1,9 +1,8 @@
 # Installation guide
 
-speedrunbot-slash is a discord bot written for the Deno runtime, and as such
+speedrunbot-slash is a discord bot written for the Node runtime, and as such
 supports running in the following environments:
 
-- Deno Deploy
 - A podman/docker container
 - Bare metal on supported platforms
 
@@ -19,20 +18,6 @@ The bot supports the following environment variables:
 - TEST\_SERVER
   - Optional guild ID used to update the slash commands quicker in one
     particular server.
-
-## Deno Deploy
-
-When running on deno deploy the following environmental variables MUST be set:
-
-- TOKEN
-- PUBLIC\_KEY
-
-The discord bot must be configured to receive interactions through the
-"Interactions Endpoint URL", which must be set to
-`https://$PROJECT_ID.deno.dev/api/discord/interactions`
-
-[For more information on deno deploy's domains read their
-documentation](https://docs.deno.com/deploy/manual/custom-domains)
 
 ## Container
 
@@ -67,10 +52,9 @@ Just remove the `--publish "8000:8000"` argument and don't define the
 
 ## Bare metal
 
-The bot can also be ran in any environment where deno is available.
+The bot can also be ran in any environment where node is available.
 
-When running on bare metal the TOKEN environmental variable MUST be set. This
-can either be set in a .env file in CWD or as environmental variables.
+When running on bare metal the TOKEN environmental variable MUST be set.
 
 ```sh
 ./main.ts

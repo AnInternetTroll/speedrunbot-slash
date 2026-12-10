@@ -1,24 +1,27 @@
-#!/usr/bin/env -S deno run --allow-net=www.speedrun.com --allow-import=git.sr.ht,esm.sh,deno.land,raw.githubusercontent.com,jsr.io --allow-read --no-check --no-prompt --location=http://speedrunbot-slash/
+#!/usr/bin/env node
 import { Format, MarkupType } from "./fmt.ts";
 import {
 	CommandError,
-	fetch,
+	fetchWithCache,
+	getArgs,
 	getCategoryObj,
 	getGame,
 	getUser,
 	sec2time,
 	SRC_API,
+	standardOpts,
+	terminalOpts,
 } from "./utils.ts";
-import type { Opts } from "./utils.ts";
+import type { Opts, SpeedrunComData } from "./utils.ts";
 import type { SpeedrunCom } from "./types.d.ts";
 
 // Heavilly copied from
 // https://github.com/Mango0x45/speedrunbot-plusplus/blob/38a7231805c966d55b1e23cd7e94a7ddd042088e/src/srcom/leaderboard.py
 export async function leaderboard(
-	game: string,
-	category: string,
-	subcategory: string,
-	{ outputType = MarkupType.Markdown, signal }: Opts,
+	game?: string,
+	category?: string,
+	subcategory?: string,
+	{ outputType = MarkupType.Markdown, signal }: Opts = standardOpts,
 ): Promise<string> {
 	if (!game) throw new CommandError("No game found");
 	const output: string[] = [];
@@ -27,10 +30,13 @@ export async function leaderboard(
 	if (!gameObj) throw new CommandError(`No game '${game}' found`);
 
 	const categories =
-		(await (await fetch(`${SRC_API}/games/${gameObj.id}/categories`, {
-			signal,
-		})).json())
-			.data as SpeedrunCom.Category[];
+		(
+			(await (
+				await fetchWithCache(`${SRC_API}/games/${gameObj.id}/categories`, {
+					signal,
+				})
+			).json()) as SpeedrunComData<SpeedrunCom.Category[]>
+		)?.data ?? [];
 	let levelFlag = false;
 	let categoryObj: SpeedrunCom.Level | SpeedrunCom.Category | false = false;
 
@@ -38,8 +44,11 @@ export async function leaderboard(
 		categoryObj = getCategoryObj(category, categories);
 		if (!categoryObj) {
 			const levels =
-				(await (await fetch(`${SRC_API}/games/${gameObj.id}/levels`)).json())
-					.data as SpeedrunCom.Level[];
+				(
+					(await (
+						await fetchWithCache(`${SRC_API}/games/${gameObj.id}/levels`)
+					).json()) as SpeedrunComData<SpeedrunCom.Level[]>
+				)?.data ?? [];
 			categoryObj = getCategoryObj(category, levels);
 			levelFlag = true;
 			if (!categoryObj) {
@@ -49,45 +58,45 @@ export async function leaderboard(
 	} else {
 		// Get default category if none supplied
 		if (!categories.length) {
-			throw new CommandError(
-				`The game '${gameObj.names.international}' has no categories`,
-			);
+			throw new CommandError(`The game '${gameObj.names.international}' has no categories`);
 		}
-		categoryObj = categories[0];
+		categoryObj = categories[0]!;
 		if ((categoryObj as SpeedrunCom.Category)?.type === "per-level") {
-			const levels =
-				(await (await fetch(`${SRC_API}/games/${gameObj.id}/levels`, {
-					signal,
-				})).json())
-					.data as SpeedrunCom.Level[];
-			if (!levels.length) {
+			const levels = (
+				(await (
+					await fetchWithCache(`${SRC_API}/games/${gameObj.id}/levels`, {
+						signal,
+					})
+				).json()) as SpeedrunComData<SpeedrunCom.Level[]>
+			)?.data;
+			if (!levels || !levels.length) {
 				throw new CommandError("Game has no categories or levels");
 			}
-			categoryObj = levels[0];
+			categoryObj = levels[0]!;
 			levelFlag = true;
 		}
 	}
 
 	// Get top 10
-	const subcategories = (await (await fetch(
-		`${SRC_API}/${
-			levelFlag ? "levels" : "categories"
-		}/${categoryObj.id}/variables`,
-		{ signal },
-	)).json()).data as SpeedrunCom.Variable[];
+	const subcategories =
+		(
+			(await (
+				await fetchWithCache(
+					`${SRC_API}/${levelFlag ? "levels" : "categories"}/${categoryObj.id}/variables`,
+					{ signal },
+				)
+			).json()) as SpeedrunComData<SpeedrunCom.Variable[]>
+		)?.data ?? [];
 
 	const categoryNameLowercase = subcategory ? subcategory.toLowerCase() : "";
 	let subcategoryObj: false | SpeedrunCom.Variable = false;
 	let subCategoryValue = "";
 	let subCategoryValueLabel = "";
 
-	subcategoryLoop:
-	for (const cat of subcategories) {
+	subcategoryLoop: for (const cat of subcategories) {
 		if (cat["is-subcategory"]) {
 			for (const key in cat.values.values) {
-				if (
-					cat.values.values[key].label.toLowerCase() == categoryNameLowercase
-				) {
+				if (cat.values.values[key]?.label.toLowerCase() == categoryNameLowercase) {
 					subcategoryObj = cat;
 					subCategoryValue = key;
 					subCategoryValueLabel = cat.values.values[key].label;
@@ -97,50 +106,62 @@ export async function leaderboard(
 		}
 	}
 
-	let leaderboard: SpeedrunCom.Leaderboard;
+	let leaderboard: SpeedrunCom.Leaderboard | undefined;
 	if (levelFlag) {
 		// ILs
-		const categories =
-			(await (await fetch(`${SRC_API}/levels/${categoryObj.id}/categories`, {
-				signal,
-			}))
-				.json()).data as SpeedrunCom.Category[];
-		leaderboard = (await (await fetch(
-			`${SRC_API}/leaderboards/${gameObj.id}/level/${categoryObj.id}/${
-				categories[0].id
-			}?${new URLSearchParams({
-				top: "10",
-				[`var-${subcategoryObj ? subcategoryObj.id : ""}`]: subCategoryValue,
-			})}`,
-			{ signal },
-		)).json()).data as SpeedrunCom.Leaderboard;
+		const categories = (
+			(await (
+				await fetchWithCache(`${SRC_API}/levels/${categoryObj.id}/categories`, {
+					signal,
+				})
+			).json()) as SpeedrunComData<SpeedrunCom.Category[]>
+		)?.data;
+		if (!categories || !categories[0])
+			throw new CommandError(`No categories available for '${categoryObj.name}'`);
+		leaderboard = (
+			(await (
+				await fetchWithCache(
+					`${SRC_API}/leaderboards/${gameObj.id}/level/${categoryObj.id}/${
+						categories[0].id
+					}?${new URLSearchParams({
+						top: "10",
+						[`var-${subcategoryObj ? subcategoryObj.id : ""}`]: subCategoryValue,
+					})}`,
+					{ signal },
+				)
+			).json()) as SpeedrunComData<SpeedrunCom.Leaderboard>
+		)?.data;
 	} else {
-		leaderboard = (await (await fetch(
-			`${SRC_API}/leaderboards/${gameObj.id}/category/${categoryObj.id}?${new URLSearchParams(
-				{
-					top: "10",
-					[`var-${subcategoryObj ? subcategoryObj.id : ""}`]: subCategoryValue,
-				},
-			)}`,
-			{ signal },
-		)).json()).data as SpeedrunCom.Leaderboard;
+		leaderboard = (
+			(await (
+				await fetchWithCache(
+					`${SRC_API}/leaderboards/${gameObj.id}/category/${categoryObj.id}?${new URLSearchParams({
+						top: "10",
+						[`var-${subcategoryObj ? subcategoryObj.id : ""}`]: subCategoryValue,
+					})}`,
+					{ signal },
+				)
+			).json()) as SpeedrunComData<SpeedrunCom.Leaderboard>
+		)?.data;
 	}
 	// Get first runs
 	const rows = await Promise.all(
-		leaderboard.runs.splice(0, 10).map(async (run) =>
-			`${run.place} ${
-				fmt.link(run.run.weblink, sec2time(run.run.times.primary_t))
-			} ${await Promise.all(
-				run.run.players.map(async (player) => {
-					if (player.rel === "user") {
-						const user = await getUser(player.id, {
-							signal,
-						}) as SpeedrunCom.User;
-						return fmt.link(user.weblink, user.names.international);
-					} else return (player.name as string).replace(/^\[.*\]/, "");
-				}),
-			)}`
-		),
+		leaderboard?.runs.splice(0, 10).map(
+			async (run) =>
+				`${run.place} ${fmt.link(
+					run.run.weblink,
+					sec2time(run.run.times.primary_t),
+				)} ${await Promise.all(
+					run.run.players.map(async (player) => {
+						if (player.rel === "user") {
+							const user = (await getUser(player.id, {
+								signal,
+							})) as SpeedrunCom.User;
+							return fmt.link(user.weblink, user.names.international);
+						} else return (player.name as string).replace(/^\[.*\]/, "");
+					}),
+				)}`,
+		) ?? [],
 	);
 
 	output.push(
@@ -158,10 +179,6 @@ export async function leaderboard(
 export default leaderboard;
 
 if (import.meta.main) {
-	const [game, category, subcategory] = Deno.args;
-	console.log(
-		await leaderboard(game, category, subcategory, {
-			outputType: MarkupType.Terminal,
-		}),
-	);
+	const [game, category, subcategory] = getArgs();
+	console.log(await leaderboard(game, category, subcategory, terminalOpts));
 }

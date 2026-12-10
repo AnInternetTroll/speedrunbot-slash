@@ -1,4 +1,4 @@
-import { Prize } from "./Prize.ts";
+import type { Prize } from "./Prize.ts";
 
 export interface PrizeConfig {
 	prizePool: number;

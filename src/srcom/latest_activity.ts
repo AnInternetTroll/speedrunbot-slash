@@ -1,13 +1,16 @@
-#!/usr/bin/env -S deno run --allow-net=www.speedrun.com --allow-import=git.sr.ht,esm.sh,deno.land,raw.githubusercontent.com,jsr.io --allow-read --no-check --no-prompt --location=http://speedrunbot-slash/
-import { MarkupType } from "./fmt.ts";
+#!/usr/bin/env node
 import {
 	CommandError,
+	fetchWithCache,
+	getArgs,
 	getUsersGamesExaminers,
 	SRC_API,
+	standardOpts,
 	statuses,
+	terminalOpts,
 } from "./utils.ts";
 import type { SpeedrunCom } from "./types.d.ts";
-import type { Opts } from "./utils.ts";
+import type { Opts, SpeedrunComData } from "./utils.ts";
 
 export const dateFormat = Intl.DateTimeFormat("en-uk", {
 	day: "numeric",
@@ -20,18 +23,15 @@ export async function latestActivity(
 	game?: string,
 	status?: string,
 	examiner?: string,
-	{ signal }: Opts = {},
+	{ signal }: Opts = standardOpts,
 ): Promise<string> {
 	if (!game && !examiner) {
 		throw new CommandError("A user or a game is required.");
 	}
 
-	const [users, games, examiners] = await getUsersGamesExaminers(
-		undefined,
-		game,
-		examiner,
-		{ signal },
-	);
+	const [users, games, examiners] = await getUsersGamesExaminers(undefined, game, examiner, {
+		signal,
+	});
 
 	if (!users.length && !games.length && !examiners.length) {
 		throw new CommandError(`User not found`);
@@ -40,61 +40,49 @@ export async function latestActivity(
 	if (status) {
 		if (!Object.keys(statuses).includes(status)) {
 			throw new CommandError(
-				`Invalid status provided. The only valid status values are ${
-					Object.keys(statuses).join(", ")
-				}`,
+				`Invalid status provided. The only valid status values are ${Object.keys(statuses).join(
+					", ",
+				)}`,
 			);
 		}
 	}
 
 	const output: string[] = [];
 
-	const runs: SpeedrunCom.Run[] = await fetch(
+	const runs = await fetchWithCache(
 		`${SRC_API}/runs?${new URLSearchParams({
-			game: games.at(0)?.id!,
-			examiner: examiners.at(0)?.id!,
+			game: games.at(0)?.id ?? "",
+			examiner: examiners.at(0)?.id ?? "",
 			orderby: "verify-date",
 			direction: "desc",
 			max: "1",
 		})}`,
-	).then((r) => r.json()).then((res) => res.data);
+	)
+		.then((r) => r.json() as Promise<SpeedrunComData<SpeedrunCom.Run[]>>)
+		.then((res) => res?.data);
 
 	output.push(
 		`Latest Activity: ${
-			games.length
-				? games.map((game) => game.names.international).join(" and ")
-				: ""
+			games.length ? games.map((game) => game.names.international).join(" and ") : ""
 		}${
 			examiners.length
-				? " Examined by " + examiners.map((user) =>
-					user.names.international
-				).join(" and ")
+				? " Examined by " + examiners.map((user) => user.names.international).join(" and ")
 				: ""
-		}${
-			status?.length
-				? ` - Status ${statuses[status as keyof (typeof statuses)]}`
-				: ""
-		}`,
+		}${status?.length ? ` - Status ${statuses[status as keyof typeof statuses]}` : ""}`,
 	);
-	if (runs.length) {
+	if (runs && runs.length) {
 		const run = runs.at(0)!;
 		output.push(
-			`Last activity was on ${
-				dateFormat(new Date(run.status["verify-date"] || run.date))
-			}`,
+			`Last activity was on ${dateFormat(new Date(run.status["verify-date"] || run.date))}`,
 		);
 	} else output.push("No activity found");
 	return output.join("\n");
 }
 
 if (import.meta.main) {
-	const [games, status, examiner] = Deno.args;
+	const [games, status, examiner] = getArgs();
 	try {
-		console.log(
-			await latestActivity(games, status, examiner, {
-				outputType: MarkupType.Terminal,
-			}),
-		);
+		console.log(await latestActivity(games, status, examiner, terminalOpts));
 	} catch (err) {
 		if (err instanceof CommandError) console.error("Error:", err.message);
 		else console.log("Unexpected Error:", err);

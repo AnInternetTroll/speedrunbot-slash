@@ -1,0 +1,56 @@
+{
+	"name": "speedrunbot-slash",
+	"version": "1.0.0",
+	"description": "Speedrun bot but using slash commands",
+	"keywords": [
+		"discord",
+		"speedrun"
+	],
+	"homepage": "https://speedrunbot.com/",
+	"bugs": {
+		"url": "https://github.com/AnInternetTroll/speedrunbot-slash/issues",
+		"email": "luca@lucamatei.com"
+	},
+	"license": "Apache-2.0",
+	"author": "Luca-Matei Pintilie <luca@lucamatei.com>",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/AnInternetTroll/speedrunbot-slash.git"
+	},
+	"bin": "main.ts",
+	"type": "module",
+	"main": "main.ts",
+	"scripts": {
+		"start": "node main.ts",
+		"test": "node --test",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"fmt": "oxfmt",
+		"fmt:check": "oxfmt --check",
+		"types:check": "tsc",
+		"check": "pnpm fmt:check && pnpm lint && pnpm types:check"
+	},
+	"dependencies": {
+		"@drashland/moogle": "^1.0.0",
+		"@harmonyland/harmony": "^2.9.0",
+		"@silane/datetime": "^1.5.2",
+		"@std/fmt": "jsr:^1.0.10",
+		"@std/http": "jsr:^1.1.4",
+		"srvx": "^1.0.8",
+		"undici": "^8.14.1"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.11",
+		"oxfmt": "^0.82.0",
+		"oxlint": "^1.97.0",
+		"typescript": "^7.0.2"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "^11",
+			"onFail": "warn"
+		}
+	},
+	"engineStrict": false
+}

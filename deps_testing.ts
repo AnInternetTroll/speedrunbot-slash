@@ -1,4 +1,2 @@
-export {
-	assert,
-	assertEquals,
-} from "https://deno.land/std@0.223.0/testing/asserts.ts";
+export { ok, strictEqual } from "node:assert";
+export { test } from "node:test";

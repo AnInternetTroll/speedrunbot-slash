@@ -1,11 +1,11 @@
-import { Game } from "../types/game.ts";
-import { StaticAsset } from "../types/staticAsset.ts";
-import { User } from "../types/user.ts";
-import { ModeratorType } from "../types/ModeratorType.ts";
-import { Level } from "../types/Level.ts";
-import { Platform } from "../types/Platform.ts";
-import { Value } from "../types/Value.ts";
-import { Variable } from "../types/Variable.ts";
+import type { Game } from "../types/game.ts";
+import type { StaticAsset } from "../types/staticAsset.ts";
+import type { User } from "../types/user.ts";
+import type { ModeratorType } from "../types/ModeratorType.ts";
+import type { Level } from "../types/Level.ts";
+import type { Platform } from "../types/Platform.ts";
+import type { Value } from "../types/Value.ts";
+import type { Variable } from "../types/Variable.ts";
 
 export interface GetGameDataResponse {
 	game: Game;

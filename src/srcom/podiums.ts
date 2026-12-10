@@ -1,7 +1,15 @@
-#!/usr/bin/env -S deno run --allow-net=www.speedrun.com --allow-import=git.sr.ht,esm.sh,deno.land,raw.githubusercontent.com,jsr.io --allow-read --no-check --no-prompt --location=http://speedrunbot-slash/
+#!/usr/bin/env node
 import { Format, MarkupType } from "./fmt.ts";
-import { CommandError, fetch, getGames, getUser, SRC_API } from "./utils.ts";
-import type { Opts } from "./utils.ts";
+import {
+	CommandError,
+	fetchWithCache,
+	getArgs,
+	getGames,
+	getUser,
+	SRC_API,
+	standardOpts,
+} from "./utils.ts";
+import type { Opts, SpeedrunComData } from "./utils.ts";
 import type { SpeedrunCom } from "./types.d.ts";
 import { GetUserLeaderboard } from "../speedruncomapiv2/mod.ts";
 
@@ -10,19 +18,19 @@ interface PodiumsObject {
 }
 
 export async function podiums(
-	username: string,
+	username: string | undefined,
 	games: string[],
-	{ id, outputType }: { id?: boolean; outputType: MarkupType.Object },
+	{ id, outputType }: { id?: boolean; outputType: typeof MarkupType.Object } & Opts,
 ): Promise<PodiumsObject>;
 export async function podiums(
-	username: string,
+	username: string | undefined,
 	games: string[],
-	{ id, outputType }: { id?: boolean; outputType?: MarkupType },
+	{ id, outputType }: { id?: boolean; outputType?: MarkupType } & Opts,
 ): Promise<string>;
 export async function podiums(
-	username: string,
+	username: string | undefined,
 	games: string[] = [],
-	{ outputType = MarkupType.Markdown, signal }: Opts = {},
+	{ outputType = MarkupType.Markdown, signal }: Opts = standardOpts,
 ): Promise<string | PodiumsObject> {
 	const fmt = new Format(outputType);
 	const output: string[] = [];
@@ -45,9 +53,8 @@ export async function podiums(
 						total++;
 						if (gameObjs.length && gameObjs.length !== 1) {
 							// Hopefully we have all the games
-							const name = gameObjs.find((g) =>
-								g.id === run.gameId
-							)!.names.international;
+							const name = gameObjs.find((g) => g.id === run.gameId)!.names.international;
+							if (typeof gameCount[name] === "undefined") return;
 							if (isNaN(gameCount[name])) gameCount[name] = 1;
 							else gameCount[name]++;
 						}
@@ -57,17 +64,22 @@ export async function podiums(
 		});
 	} catch (e) {
 		console.error("Error in podiums command, using fallback logic", e);
-		const res = await fetch(
-			`${SRC_API}/users/${user.id}/personal-bests?embed=game`,
-			{ signal },
-		);
-		const runs = (await res.json()).data as {
-			place: number;
-			run: SpeedrunCom.Run;
-			game: { data: SpeedrunCom.Game };
-		}[];
+		const res = await fetchWithCache(`${SRC_API}/users/${user.id}/personal-bests?embed=game`, {
+			signal,
+		});
+		const runs =
+			(
+				(await res.json()) as SpeedrunComData<
+					{
+						place: number;
+						run: SpeedrunCom.Run;
+						game: { data: SpeedrunCom.Game };
+					}[]
+				>
+			)?.data ?? [];
 		for (let i = 0; i < runs.length; i++) {
 			const run = runs[i];
+			if (typeof run === "undefined") continue;
 			if (run.place <= 3) {
 				if (!gameObjs.length) total++;
 				else {
@@ -75,6 +87,7 @@ export async function podiums(
 						total++;
 						if (gameObjs.length && gameObjs.length !== 1) {
 							const name = run.game.data.names.international;
+							if (typeof gameCount[name] === "undefined") continue;
 							if (isNaN(gameCount[name])) gameCount[name] = 1;
 							else gameCount[name]++;
 						}
@@ -104,8 +117,6 @@ export async function podiums(
 }
 
 if (import.meta.main) {
-	const [username, ...games] = Deno.args;
-	console.log(
-		await podiums(username, games, { outputType: MarkupType.Terminal }),
-	);
+	const [username, ...games] = getArgs();
+	console.log(await podiums(username, games, { ...standardOpts, outputType: MarkupType.Terminal }));
 }

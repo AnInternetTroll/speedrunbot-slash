@@ -1,4 +1,4 @@
-import { GameOrdering } from "./GameOrdering.ts";
+import type { GameOrdering } from "./GameOrdering.ts";
 
 export interface UserProfile {
 	userId: string;

@@ -10,7 +10,4 @@ export const GetSearch = (
 	params: GetSearchParams,
 	options: Options = { language: defaultLanguage },
 ): Promise<GetSearchResponse> =>
-	requests(
-		path,
-		{ params, ...options },
-	) as Promise<GetSearchResponse>;
+	requests(path, { params, ...options }) as Promise<GetSearchResponse>;

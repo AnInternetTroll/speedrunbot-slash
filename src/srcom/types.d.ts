@@ -1,4 +1,3 @@
-// deno-lint-ignore-file no-explicit-any
 export namespace SpeedrunCom {
 	export interface Names {
 		international: string;
@@ -125,7 +124,7 @@ export namespace SpeedrunCom {
 		videos: Videos | null;
 		comment: string;
 		status: Status;
-		players: (Player | Guest & { rel: "guest" })[];
+		players: (Player | (Guest & { rel: "guest" }))[];
 		date: string | null;
 		"date-time": string | null;
 		submitted?: any;

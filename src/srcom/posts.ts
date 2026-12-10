@@ -1,6 +1,6 @@
-#!/usr/bin/env -S deno run --allow-net=www.speedrun.com --allow-import=git.sr.ht,esm.sh,deno.land,raw.githubusercontent.com,jsr.io --allow-read --no-check --no-prompt --location=http://speedrunbot-slash/
-import { Format, MarkupType } from "./fmt.ts";
-import { CommandError, fetch, getUser } from "./utils.ts";
+#!/usr/bin/env node
+import { MarkupType } from "./fmt.ts";
+import { CommandError, getArgs, standardOpts } from "./utils.ts";
 import type { Opts } from "./utils.ts";
 
 export const dateFormat = Intl.DateTimeFormat("en-uk", {
@@ -21,16 +21,16 @@ export interface Posts {
 // https://github.com/Mango0x45/speedrunbot-plusplus/blob/38a7231805c966d55b1e23cd7e94a7ddd042088e/src/srcom/posts.sh
 export async function posts(
 	username: string,
-	{ outputType }: { outputType?: MarkupType.Object },
+	{ outputType }: Opts & { outputType?: typeof MarkupType.Object },
 ): Promise<Posts>;
+export async function posts(username: string, { outputType }: Opts): Promise<string>;
 export async function posts(
-	username: string,
-	{ outputType }: Opts,
-): Promise<string>;
-export async function posts(
-	username: string,
-	{ outputType = MarkupType.Markdown, signal }: Opts = {},
+	_username: string,
+	// oxlint-disable no-unused-vars TODO
+	{ outputType = MarkupType.Markdown, signal }: Opts = standardOpts,
 ): Promise<string | Posts> {
+	throw new CommandError("This is currently broken. Please try again later.");
+	/*
 	const fmt = new Format(outputType);
 	const output: string[] = [];
 
@@ -43,7 +43,7 @@ export async function posts(
 	);
 	const userAllPostsText = await userAllPostsRes.text();
 	const numberOfPages = parseInt(
-		// @ts-ignore the regex will only match numbers
+		// @ts-expect-error the regex will only match numbers
 		// And we check below if it's NaN
 		userAllPostsText.match(/(\d+)(\s+)?<\/div>(\s+)?<\/a>(\s+)?<\/nav>/)?.[0],
 	);
@@ -83,7 +83,6 @@ export async function posts(
 		};
 	});
 
-	// @ts-ignore I don't think this is possible to fail
 	const totalMatches = userAllPostsText.match(
 		/Showing \d+ to \d+ of (\d+)?(,)?(\d+)?(,)?(\d+)?/,
 	)?.filter((f) => !!f);
@@ -99,14 +98,14 @@ export async function posts(
 	if (totalMatches) {
 		switch (totalMatches.length) {
 			case 2:
-				total = parseInt(totalMatches[1]);
+				total = parseInt(totalMatches[1] ?? "");
 				break;
 			case 4:
-				total = parseInt(totalMatches[1]) * 1_000 + parseInt(totalMatches[3]);
+				total = parseInt(totalMatches[1] ?? "") * 1_000 + parseInt(totalMatches[3] ?? "");
 				break;
 			case 6:
-				total = parseInt(totalMatches[1]) * 1_000_000 +
-					parseInt(totalMatches[3]) * 1_000 + parseInt(totalMatches[5]);
+				total = parseInt(totalMatches[1] ?? "") * 1_000_000 +
+					parseInt(totalMatches[3] ?? "") * 1_000 + parseInt(totalMatches[5] ?? "");
 				break;
 			default:
 				total = 0;
@@ -134,10 +133,11 @@ export async function posts(
 
 	signal?.throwIfAborted();
 	return output.join("\n");
+	*/
 }
 
 export default posts;
 
 if (import.meta.main) {
-	console.log(await posts(Deno.args[0], { outputType: MarkupType.Terminal }));
+	console.log(await posts(getArgs()[0]!, { ...standardOpts, outputType: MarkupType.Terminal }));
 }

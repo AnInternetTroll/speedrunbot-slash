@@ -10,7 +10,4 @@ export const GetThreadList = (
 	params: GetThreadListParams,
 	options: Options = { language: defaultLanguage },
 ): Promise<GetThreadListResponse> =>
-	requests(
-		path,
-		{ params, ...options },
-	) as Promise<GetThreadListResponse>;
+	requests(path, { params, ...options }) as Promise<GetThreadListResponse>;

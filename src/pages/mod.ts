@@ -1,19 +1,16 @@
 /** @jsx h */
-import { h, STATUS_CODE } from "../../deps_server.ts";
+import { STATUS_CODE } from "../../deps_server.ts";
 
 // Frontend
-import Index from "./index.tsx";
-import Admin from "./admin.tsx";
+import Index from "./index.ts";
+import Admin from "./admin.ts";
 // API
 import DiscordInteractions from "./api/discord/interactions.ts";
 import ExaminedLeaderboard from "./api/v1/srcom/examined_leaderboard.ts";
 import logout from "./logout.ts";
-import { ApiError, renderPage } from "../utils.ts";
+import { ApiError, escapeHtml, renderPage, type Page } from "../utils.ts";
 
-const routes: Record<
-	string,
-	(req: Request) => Response | Promise<Response>
-> = {
+const routes: Record<string, (req: Request) => Response | Promise<Response>> = {
 	"/api/discord/interactions": DiscordInteractions,
 	"/api/v1/srcom/examined-leaderboard": ExaminedLeaderboard,
 	"/": Index,
@@ -25,7 +22,7 @@ export async function handler(req: Request): Promise<Response> {
 	const { pathname } = new URL(req.url);
 
 	// Check if the requested route is available
-	if (Object.keys(routes).includes(pathname)) {
+	if (routes[pathname]) {
 		try {
 			return await routes[pathname](req);
 		} catch (err) {
@@ -43,27 +40,31 @@ export async function handler(req: Request): Promise<Response> {
 	// And the client expects an api route
 	// Return as JSON
 	else if (pathname.includes("api")) {
-		return Response.json({
-			message: "Not found",
-		}, {
+		return Response.json(
+			{
+				message: "Not found",
+			},
+			{
+				status: STATUS_CODE.NotFound,
+			},
+		);
+	} // Else return a nice website
+	else {
+		return renderPage(NotFound({ pathname: pathname }), {
 			status: STATUS_CODE.NotFound,
 		});
-	} // Else return a nice website
-	else {return renderPage(<NotFound pathname={pathname} />, {
-			status: STATUS_CODE.NotFound,
-		});}
+	}
 }
 
-function NotFound({ pathname }: {
-	pathname: string;
-}) {
-	return (
+function NotFound({ pathname }: { pathname: string }): Page {
+	return {
+		body: `
 		<div>
 			<h1>
 				Not found
 			</h1>
 			<p>
-				Sorry, but we couldn't find {pathname}.
+				Sorry, but we couldn't find ${escapeHtml(pathname)}.
 			</p>
 			<p>
 				Want to go to the
@@ -72,5 +73,6 @@ function NotFound({ pathname }: {
 				</a>
 			</p>
 		</div>
-	);
+		`,
+	};
 }

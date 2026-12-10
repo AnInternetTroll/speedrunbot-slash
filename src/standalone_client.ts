@@ -1,15 +1,18 @@
-import {
-	Client,
-	event,
-	Interaction,
-	MessageComponentType,
-} from "../deps_server.ts";
+import { Client, MessageComponentType } from "../deps_server.ts";
+import type { Interaction, ClientOptions } from "../deps_server.ts";
+
 import { General } from "./general/slash_commands.ts";
-import { SpeedrunCom } from "./srcom/slash_commands.tsx";
+import { SpeedrunCom } from "./srcom/slash_commands.ts";
 
 export class SpeedRunBot extends Client {
-	@event("interactionCreate")
-	handleCancelButton(e: Interaction) {
+	constructor(options?: ClientOptions) {
+		super(options);
+
+		this.on("ready", this.#ready);
+		this.on("interactionCreate", this.#handleCancelButton);
+	}
+
+	#handleCancelButton(e: Interaction) {
 		if (e.isMessageComponent()) {
 			if (
 				e.componentType === MessageComponentType.BUTTON &&
@@ -20,9 +23,8 @@ export class SpeedRunBot extends Client {
 		}
 	}
 
-	@event()
-	ready() {
+	#ready = () => {
 		this.interactions.loadModule(new General());
 		this.interactions.loadModule(new SpeedrunCom());
-	}
+	};
 }

@@ -10,7 +10,4 @@ export const GetGameLeaderboard2 = (
 	params: GetGameLeaderboard2Params,
 	options: Options = { language: defaultLanguage },
 ): Promise<GetGameLeaderboard2Response> =>
-	requests(
-		path,
-		{ params, ...options },
-	) as Promise<GetGameLeaderboard2Response>;
+	requests(path, { params, ...options }) as Promise<GetGameLeaderboard2Response>;

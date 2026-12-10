@@ -51,11 +51,11 @@ What is 0? We have to document this for everything.
 Codebase
 --------
 
-The code is written in TypeScript and developed primarely with deno in mind,
+The code is written in TypeScript and developed primarely with node in mind,
 but compatibility with browsers is kept in mind.
 
 This will likely not work in browsers though because of CORS.
 
-Please run `deno check index.ts` and `deno fmt --check` before contributing any patches,
+Please run `pnpm check` before contributing any patches,
 to ensure that the code matches the style of everything else.
 

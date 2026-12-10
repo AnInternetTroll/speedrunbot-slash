@@ -1,17 +1,17 @@
-#!/usr/bin/env -S deno run --allow-net --allow-import=git.sr.ht,esm.sh,deno.land,raw.githubusercontent.com,jsr.io --allow-read --no-check --no-prompt --location=http://speedrunbot-slash/
+#!/usr/bin/env node
 import { config } from "./src/config.ts";
-import { handler } from "./src/pages/mod.tsx";
-import { commands as srcCommands } from "./src/srcom/slash_commands.tsx";
+import { handler } from "./src/pages/mod.ts";
+import { commands as srcCommands } from "./src/srcom/slash_commands.ts";
 import { commands as generalCommands } from "./src/general/slash_commands.ts";
 import { SpeedRunBot } from "./src/standalone_client.ts";
-import { isDeployed } from "./src/utils.ts";
+import { configToOpts, isDeployed } from "./src/utils.ts";
+import { serve } from "./deps_server.ts";
+import { argv, exit } from "node:process";
 
 if (import.meta.main) {
+	let client: SpeedRunBot | null = null;
 	if (!isDeployed) {
-		const client = new SpeedRunBot({
-			intents: [],
-			token: config.TOKEN,
-		});
+		client = new SpeedRunBot(configToOpts(config));
 		console.log("Connecting...");
 		await client.connect();
 		console.log("Connected!");
@@ -23,13 +23,11 @@ if (import.meta.main) {
 
 		console.log("Edited!");
 
-		if (Deno.args.includes("--update") || Deno.args.includes("-u")) {
+		if (argv.includes("--update") || argv.includes("-u")) {
 			console.log("Goodbye!");
 			await client.destroy();
-			Deno.exit(0);
+			exit(0);
 		}
 	}
-	if ((await Deno.permissions.query({ name: "net" })).state === "granted") {
-		Deno.serve(handler);
-	} else console.warn("Webserver is NOT running!");
+	serve({ fetch: handler, gracefulShutdown: false });
 }

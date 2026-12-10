@@ -1,16 +1,10 @@
 /** @jsx h */
-import {
-	deleteCookie,
-	getCookies,
-	h,
-	setCookie,
-	STATUS_CODE,
-} from "../../deps_server.ts";
-import { DISCORD_URL, renderPage } from "../utils.ts";
+import { deleteCookie, getCookies, setCookie, STATUS_CODE } from "../../deps_server.ts";
+import { configToOpts, DISCORD_URL, escapeHtml, renderPage, type Page } from "../utils.ts";
 import { client } from "../client.ts";
 import { config } from "../config.ts";
 import { SpeedRunBot } from "../standalone_client.ts";
-import { commands } from "../srcom/slash_commands.tsx";
+import { commands } from "../srcom/slash_commands.ts";
 
 // User structure that comes from discord
 interface User {
@@ -50,41 +44,27 @@ export default async (req: Request): Promise<Response> => {
 		const headers = new Headers();
 		deleteCookie(headers, "access_token");
 
-		return renderPage(
-			<Admin location={location} message="Logged out!" />,
-		);
+		return renderPage(Admin({ location, message: "Logged out!" }));
 	} // The user has triggered a reload
 	else if (req.method === "POST") {
 		if (!access_token) {
-			return renderPage(
-				<Admin location={location} message="Not logged in" />,
-			);
+			return renderPage(Admin({ location, message: "Not logged in" }));
 		}
 		const user = await getUserFromToken(access_token);
 		if (isUserAnOwner(user)) {
 			// reload commands
-			const client = new SpeedRunBot({
-				intents: [],
-				token: config.TOKEN,
-			});
+			const client = new SpeedRunBot(configToOpts(config));
 			await client.connect();
-			await client.interactions.commands.bulkEdit(
-				commands,
-				config.TEST_SERVER,
-			);
-			return renderPage(
-				<Admin location={location} message="Commands succesfully updated!" />,
-			);
+			await client.interactions.commands.bulkEdit(commands, config.TEST_SERVER);
+			return renderPage(Admin({ location, message: "Commands succesfully updated!" }));
 		} else {
-			return renderPage(
-				<Admin location={location} message="Access denied" />,
-			);
+			return renderPage(Admin({ location, message: "Access denied" }));
 		}
 	} // The user just came back from discord
 	// And authorized the app
 	else if (code) {
 		const headers = new Headers({
-			"Location": location,
+			Location: location,
 		});
 
 		const access_token = await exchangeCodeForToken(code, location);
@@ -102,68 +82,72 @@ export default async (req: Request): Promise<Response> => {
 	} // The user is now logged in
 	else if (access_token) {
 		const user = await getUserFromToken(access_token);
-		return renderPage(<Admin location={location} user={user} />);
-	} else return renderPage(<Admin location={location} />);
+		return renderPage(Admin({ location, user }));
+	} else return renderPage(Admin({ location }));
 };
 
-export function Admin(
-	{ user, location, message }: {
-		user?: User;
-		location: string;
-		message?: string;
-	},
-) {
-	return (
-		<div>
+export function Admin({
+	user,
+	location,
+	message,
+}: {
+	user?: User;
+	location: string;
+	message?: string;
+}): Page {
+	return {
+		body: `<div>
 			<h1>
 				Speedrun.bot admin panel
 			</h1>
 
 			<h2>
-				{message}
+				${escapeHtml(message)}
 			</h2>
 
-			{!user
-				? (client.id
-					? (
+			${
+				!user
+					? client.id
+						? `
 						<a
-							href={`${DISCORD_URL}/oauth2/authorize?client_id=${client.id}&scope=identify&response_type=code&redirect_uri=${
-								encodeURIComponent(location)
-							}`}
+							href=${escapeHtml(
+								`${DISCORD_URL}/oauth2/authorize?client_id=${client.id}&scope=identify&response_type=code&redirect_uri=${encodeURIComponent(
+									location,
+								)}`,
+							)}
 						>
 							Click here to log in
 						</a>
-					)
-					: "Loading...")
-				: (
-					// If the authorized user is in the team
-					// Or is the owner of the application
-					// Allow them to reload commands
-					isUserAnOwner(user)
-						? (
-							<form method="POST">
+					`
+						: ""
+					: // If the authorized user is in the team
+						// Or is the owner of the application
+						// Allow them to reload commands
+						isUserAnOwner(user)
+						? `<form method="POST">
 								<button type="submit">
 									Reload commands?
 								</button>
-							</form>
-						)
+							</form>`
 						: "Access denied"
-				)}
-			{user && (
+			}
+			${
+				user
+					? `
 				<form action="/logout">
 					<button type="submit">
 						Log out
 					</button>
 				</form>
-			)}
+			`
+					: ""
+			}
 		</div>
-	);
+	`,
+	};
 }
 
-async function exchangeCodeForToken(
-	code: string,
-	redirect_uri: string,
-): Promise<string> {
+async function exchangeCodeForToken(code: string, redirect_uri: string): Promise<string> {
 	const client_secret = config.CLIENT_SECRET;
 	if (!client_secret) {
 		throw new Error(
@@ -175,9 +159,9 @@ async function exchangeCodeForToken(
 	const res = await fetch(`${DISCORD_URL}/oauth2/token`, {
 		method: "POST",
 		body: new URLSearchParams({
-			"client_id": typeof client.id === "function" ? client.id() : client.id,
+			client_id: typeof client.id === "function" ? client.id() : client.id,
 			client_secret,
-			"grant_type": "authorization_code",
+			grant_type: "authorization_code",
 			code,
 			redirect_uri,
 		}).toString(),
@@ -185,21 +169,23 @@ async function exchangeCodeForToken(
 			"Content-Type": "application/x-www-form-urlencoded",
 		},
 	});
-	const data = await res.json() as AccessTokenResponse;
+	const data = (await res.json()) as AccessTokenResponse;
 	return data.access_token;
 }
 
 async function getUserFromToken(access_token: string): Promise<User> {
 	const res = await fetch(`${DISCORD_URL}/users/@me`, {
 		headers: {
-			"Authorization": `Bearer ${access_token}`,
+			Authorization: `Bearer ${access_token}`,
 		},
 	});
-	const user = await res.json() as User;
+	const user = (await res.json()) as User;
 	return user;
 }
 
 function isUserAnOwner(user: User): boolean {
-	return application.team?.members.map((user) => user.id).includes(user.id) ||
-		application.owner?.id === user.id;
+	return (
+		application.team?.members.map((user) => user.id).includes(user.id) ||
+		application.owner?.id === user.id
+	);
 }

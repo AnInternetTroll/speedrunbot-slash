@@ -1,7 +1,15 @@
-#!/usr/bin/env -S deno run --allow-net=www.speedrun.com --allow-import=git.sr.ht,esm.sh,deno.land,raw.githubusercontent.com,jsr.io --allow-read --no-check --no-prompt --location=http://speedrunbot-slash/
+#!/usr/bin/env node
 import { MarkupType } from "./fmt.ts";
-import { CommandError, fetch, getUser, SRC_API } from "./utils.ts";
-import type { Opts } from "./utils.ts";
+import {
+	CommandError,
+	fetchWithCache,
+	getArgs,
+	getUser,
+	SRC_API,
+	standardOpts,
+	terminalOpts,
+} from "./utils.ts";
+import type { Opts, SpeedrunComData } from "./utils.ts";
 import type { SpeedrunCom } from "./types.d.ts";
 import { GetUserLeaderboard } from "../speedruncomapiv2/mod.ts";
 
@@ -10,19 +18,19 @@ interface CategoriesObject {
 }
 
 export async function categoriesPlayed(
-	username: string,
-	games: string[],
+	username: string | undefined,
+	games: string[] | undefined,
 	{ outputType }: Opts & { outputType: "object" },
 ): Promise<CategoriesObject>;
 export async function categoriesPlayed(
-	username: string,
-	games: string[],
+	username: string | undefined,
+	games: string[] | undefined,
 	{ outputType }: Opts & { outputType?: MarkupType },
 ): Promise<string>;
 export async function categoriesPlayed(
-	username: string,
+	username?: string,
 	games: string[] = [],
-	{ outputType = MarkupType.Markdown, signal }: Opts = {},
+	{ outputType = MarkupType.Markdown, signal }: Opts = standardOpts,
 ): Promise<string | CategoriesObject> {
 	games = games.filter((a) => !!a);
 	const output: string[] = [];
@@ -43,19 +51,18 @@ export async function categoriesPlayed(
 			}
 		});
 	} catch (e) {
-		console.error(
-			"Error in categories_played command, using fallback logic",
-			e,
-		);
-		const res = await fetch(
-			`${SRC_API}/users/${user.id}/personal-bests?embed=game`,
-		);
-		const runs = (await res.json()).data as {
-			place: number;
-			run: SpeedrunCom.Run;
-			game: { data: SpeedrunCom.Game };
-		}[];
-		runs.forEach((run) => {
+		console.error("Error in categories_played command, using fallback logic", e);
+		const res = await fetchWithCache(`${SRC_API}/users/${user.id}/personal-bests?embed=game`);
+		const runs = (
+			(await res.json()) as SpeedrunComData<
+				{
+					place: number;
+					run: SpeedrunCom.Run;
+					game: { data: SpeedrunCom.Game };
+				}[]
+			>
+		)?.data;
+		runs?.forEach((run) => {
 			if (categories.includes(run.run.category)) return;
 			else {
 				if (games.length) {
@@ -78,10 +85,6 @@ export async function categoriesPlayed(
 }
 
 if (import.meta.main) {
-	const [username, ...games] = Deno.args;
-	console.log(
-		await categoriesPlayed(username, games, {
-			outputType: MarkupType.Terminal,
-		}),
-	);
+	const [username, ...games] = getArgs();
+	console.log(await categoriesPlayed(username, games, terminalOpts));
 }

@@ -7,9 +7,7 @@ A speedrun bot but using slash commands instead of traditional commands.
 In April 2022 bots in over 100 servers will not be able to read messages
 anymore. This means that bots will **have** to use slash commands instead. Slash
 commands are not anybody's favourite, but they're here and we might as well use
-them to the best of our abilities. As such this bot is meant to run on
-[Deno Deploy](https://deno.com/deploy). A serverless environment where discord
-tells deno deploy what command it wants and deno deploy responds.
+them to the best of our abilities.
 
 # Development
 
@@ -29,8 +27,7 @@ PUBLIC_KEY="abcd"
 To run the discord bot development mode use the following command
 
 ```sh
-# Unstable tasks
-deno task dev
+pnpm start
 ```
 
 For more info read [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -38,11 +35,7 @@ For more info read [CONTRIBUTING.md](CONTRIBUTING.md)
 # Production
 
 ```sh
-# Unstable tasks
-deno task start
-# If you don't want to give too many permissions
-# Otherwise --allow.net by itself is enough
-deno run --allow-net=www.speedrun.com,gateway.discord.gg,discord.com --allow-read=.env ./main.ts
+pnpm start
 # Or if on unix
 ./main.ts
 ```

@@ -18,7 +18,6 @@ export interface RequestInitProp extends RequestInit {
 	/**
 	 * Body that will automatically get JSON.stringify-ed if the content-type header is not set
 	 */
-	// deno-lint-ignore no-explicit-any
 	body?: BodyInit | any | null | undefined;
 	/**
 	 * `params` is used to pass query parameters
@@ -28,7 +27,6 @@ export interface RequestInitProp extends RequestInit {
 	 * 2. Base 64 encode the result
 	 * 3. Pass it as the _r query parameter
 	 */
-	// deno-lint-ignore no-explicit-any
 	params?: any;
 	/**
 	 * Any locale that speedrun.com supports
@@ -96,10 +94,7 @@ export async function requests(
 	// If a content type is not provided then add one
 	// Usually JSON is what we are sending anyway
 	// Double check that we actually have a body to send and that it's not already a string
-	if (
-		!headers.has(contentTypeHeader) && init.body &&
-		typeof init?.body !== "string"
-	) {
+	if (!headers.has(contentTypeHeader) && init.body && typeof init?.body !== "string") {
 		headers.set(contentTypeHeader, contentType);
 		init.body = JSON.stringify(init?.body);
 	}
@@ -113,23 +108,21 @@ export async function requests(
 		setCookie(headers, { name: PHPSESSIDCookie, value: init.PHPSESSID });
 	}
 
-	const finalUrl = url instanceof URL
-		? url
-		// While going through the whole _r=base64String thing is not needed, it is what speedrun.com does
-		// As such we'll be nice and do the same
-		: `${baseUrl}${url}?${
-			init.params
-				? new URLSearchParams({
-					_r: btoa(JSON.stringify(init.params)).replaceAll(/(=+)$/g, ""),
-				})
-				// Uncomment this to not do base 64 encoding stuff, and comment the 3 lines above
-				// ? new URLSearchParams(init.params)
-				: ""
-		}`;
-	const res = await fetch(
-		finalUrl,
-		{ ...init, headers },
-	);
+	const finalUrl =
+		url instanceof URL
+			? url
+			: // While going through the whole _r=base64String thing is not needed, it is what speedrun.com does
+				// As such we'll be nice and do the same
+				`${baseUrl}${url}?${
+					init.params
+						? new URLSearchParams({
+								_r: btoa(JSON.stringify(init.params)).replaceAll(/(=+)$/g, ""),
+							})
+						: // Uncomment this to not do base 64 encoding stuff, and comment the 3 lines above
+							// ? new URLSearchParams(init.params)
+							""
+				}`;
+	const res = await fetch(finalUrl, { ...init, headers });
 	if (res.ok) {
 		// Really only used for the sign up and login process
 		const cookies = getSetCookies(res.headers);

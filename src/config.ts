@@ -1,38 +1,13 @@
-import { load } from "../deps_server.ts";
-
-const variables = [
-	"TOKEN",
-	"CLIENT_SECRET",
-	"TEST_SERVER",
-	"PUBLIC_KEY",
-];
-
-// Check if we are allowed to read these variables from the enviorment
-const permissionTasks: Promise<
-	{ variable: string; state: Deno.PermissionState }
->[] = [];
-for (const variable of variables) {
-	permissionTasks.push(
-		Deno.permissions.query({ name: "env", variable }).then((perms) => ({
-			state: perms.state,
-			variable,
-		})),
-	);
+export interface Config {
+	TOKEN?: string;
+	CLIENT_SECRET?: string;
+	TEST_SERVER?: string;
+	PUBLIC_KEY?: string;
 }
 
-const variablesPermissions = await Promise.all(permissionTasks);
-// Read from .env file first
-export const config: Record<string, string | undefined> = {
-	...await load({
-		export: false,
-		defaultsPath: null,
-	}),
-};
-
-// Overwrite .env variables with variables from the enviorment
-// Is this expected behaviour?
-for (const variable of variablesPermissions) {
-	if (variable.state === "granted") {
-		config[variable.variable] ||= Deno.env.get(variable.variable);
-	}
-}
+export const config = {
+	TOKEN: process?.env?.TOKEN,
+	CLIENT_SECRET: process?.env?.CLIENT_SECRET,
+	TEST_SERVER: process?.env?.TEST_SERVER,
+	PUBLIC_KEY: process?.env?.PUBLIC_KEY,
+} as Config;

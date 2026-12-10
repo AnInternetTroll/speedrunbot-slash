@@ -10,7 +10,4 @@ export const GetForumList = (
 	params: GetForumListParams,
 	options: Options = { language: defaultLanguage },
 ): Promise<GetForumListResponse> =>
-	requests(
-		path,
-		{ params, ...options },
-	) as Promise<GetForumListResponse>;
+	requests(path, { params, ...options }) as Promise<GetForumListResponse>;

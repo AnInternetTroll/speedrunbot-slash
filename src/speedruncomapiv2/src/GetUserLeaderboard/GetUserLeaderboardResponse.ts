@@ -1,13 +1,13 @@
-import { Challenge } from "../types/Challenge.ts";
-import { Platform } from "../types/Platform.ts";
-import { Player } from "../types/Player.ts";
-import { Region } from "../types/Region.ts";
-import { Run } from "../types/Run.ts";
-import { UserProfile } from "../types/UserProfile.ts";
-import { Value } from "../types/Value.ts";
-import { Variable } from "../types/Variable.ts";
-import { Game } from "../types/game.ts";
-import { User } from "../types/user.ts";
+import type { Challenge } from "../types/Challenge.ts";
+import type { Platform } from "../types/Platform.ts";
+import type { Player } from "../types/Player.ts";
+import type { Region } from "../types/Region.ts";
+import type { Run } from "../types/Run.ts";
+import type { UserProfile } from "../types/UserProfile.ts";
+import type { Value } from "../types/Value.ts";
+import type { Variable } from "../types/Variable.ts";
+import type { Game } from "../types/game.ts";
+import type { User } from "../types/user.ts";
 
 export interface GetUserLeaderboardResponse {
 	games: Game[] | undefined;

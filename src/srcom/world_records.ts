@@ -1,14 +1,23 @@
-#!/usr/bin/env -S deno run --allow-net=www.speedrun.com --allow-import=git.sr.ht,esm.sh,deno.land,raw.githubusercontent.com,jsr.io --allow-read --no-check --no-prompt --location=http://speedrunbot-slash/
+#!/usr/bin/env node
 import { Format, MarkupType } from "./fmt.ts";
-import { CommandError, fetch, getGames, getUser, SRC_API } from "./utils.ts";
-import type { Opts } from "./utils.ts";
+import {
+	CommandError,
+	fetchWithCache,
+	getArgs,
+	getGames,
+	getUser,
+	SRC_API,
+	standardOpts,
+	terminalOpts,
+} from "./utils.ts";
+import type { Opts, SpeedrunComData } from "./utils.ts";
 import type { SpeedrunCom } from "./types.d.ts";
 import { GetUserLeaderboard } from "../speedruncomapiv2/mod.ts";
 
 export async function worldRecords(
-	username: string,
+	username?: string,
 	games: string[] = [],
-	{ outputType = MarkupType.Markdown }: Opts = {},
+	{ outputType = MarkupType.Markdown }: Opts = standardOpts,
 ): Promise<string> {
 	games = games.filter((a) => !!a);
 	const fmt = new Format(outputType);
@@ -25,31 +34,26 @@ export async function worldRecords(
 		});
 
 		userLeaderboard.runs?.forEach((run) => {
-			if (
-				run.place === "1" &&
-				(!games.length ||
-					gameObjs.find((game) => game.id === run.gameId))
-			) {
+			if (run.place === "1" && (!games.length || gameObjs.find((game) => game.id === run.gameId))) {
 				if (run.levelId) individualLevelRuns++;
 				else fullGameRuns++;
 			}
 		});
 	} catch (e) {
 		console.error("Error in world_records command, using fallback logic", e);
-		const res = await fetch(
-			`${SRC_API}/users/${user.id}/personal-bests?top=1`,
-		);
+		const res = await fetchWithCache(`${SRC_API}/users/${user.id}/personal-bests?top=1`);
 
-		const data = (await res.json()).data as {
-			place: number;
-			run: SpeedrunCom.Run;
-		}[];
+		const data = (
+			(await res.json()) as SpeedrunComData<
+				{
+					place: number;
+					run: SpeedrunCom.Run;
+				}[]
+			>
+		)?.data;
 
-		data.forEach((run) => {
-			if (
-				run.place === 1 &&
-				(!games.length || gameObjs.find((game) => game.id === run.run.game))
-			) {
+		data?.forEach((run) => {
+			if (run.place === 1 && (!games.length || gameObjs.find((game) => game.id === run.run.game))) {
 				if (run.run.level) individualLevelRuns++;
 				else fullGameRuns++;
 			}
@@ -58,10 +62,7 @@ export async function worldRecords(
 
 	output.push(
 		`World Record Count: ${user.names.international}${
-			gameObjs.length
-				? " - " +
-					gameObjs.map((game) => game.names.international).join(" and ")
-				: ""
+			gameObjs.length ? " - " + gameObjs.map((game) => game.names.international).join(" and ") : ""
 		}`,
 	);
 	output.push(`${fmt.bold("Fullgame")}: ${fullGameRuns}`);
@@ -72,8 +73,6 @@ export async function worldRecords(
 }
 
 if (import.meta.main) {
-	const [username, ...games] = Deno.args;
-	console.log(
-		await worldRecords(username, games, { outputType: MarkupType.Terminal }),
-	);
+	const [username, ...games] = getArgs();
+	console.log(await worldRecords(username, games, terminalOpts));
 }

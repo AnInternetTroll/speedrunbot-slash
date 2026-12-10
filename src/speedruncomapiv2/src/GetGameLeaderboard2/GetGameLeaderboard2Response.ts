@@ -1,4 +1,4 @@
-import { Player } from "../types/Player.ts";
+import type { Player } from "../types/Player.ts";
 import type { Pagination } from "../types/pagination.ts";
 
 export interface GetGameLeaderboard2Response {

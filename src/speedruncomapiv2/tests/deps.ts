@@ -1,1 +1,1 @@
-export { assert, assertEquals } from "../../../deps_testing.ts";
+export { ok, strictEqual, test } from "../../../deps_testing.ts";
