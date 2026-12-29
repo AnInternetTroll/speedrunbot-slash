@@ -447,6 +447,35 @@ async function sendCommand(
 
 const runningTasks = new Map<string, { signal: AbortController; user: string }>();
 
+export function buildCategoryAutocompleteChoices(
+	categories: Pick<ISpeedrunCom.Category, "name" | "type">[],
+	levels: Pick<ISpeedrunCom.Level, "name">[],
+	query: string,
+	useLevelsForILs: boolean,
+): ApplicationCommandChoice[] {
+	const searchService = new Moogle<{ name: string }>();
+
+	const filteredCategories = useLevelsForILs
+		? categories.filter((cat) => cat.type !== "per-level")
+		: categories;
+
+	for (const cat of filteredCategories) {
+		searchService.addItem([cat.name.toLowerCase()], cat);
+	}
+
+	if (useLevelsForILs) {
+		for (const level of levels) {
+			searchService.addItem([level.name.toLowerCase()], level);
+		}
+	}
+
+	const searchResult = searchService.search(query.toLowerCase());
+	return [...searchResult].map((res) => ({
+		name: res[1].item.name,
+		value: res[1].item.name,
+	}));
+}
+
 export class SpeedrunCom extends ApplicationCommandsModule {
 	constructor() {
 		super();
@@ -552,22 +581,17 @@ export class SpeedrunCom extends ApplicationCommandsModule {
 		if (typeof game === "string" && game.length && typeof category === "string") {
 			const gameObj = await getGame(d.option("game"));
 			if (gameObj) {
-				const categories = (
-					(await (
-						await fetchWithCache(`${SRC_API}/games/${gameObj.id}/categories`)
-					).json()) as SpeedrunComData<ISpeedrunCom.Category[]>
-				)?.data;
+				const useLevelsForILs = d.name === "leaderboard" || d.name === "world-record";
+				const [categoriesRes, levelsRes] = await Promise.all([
+					fetchWithCache(`${SRC_API}/games/${gameObj.id}/categories`),
+					useLevelsForILs ? fetchWithCache(`${SRC_API}/games/${gameObj.id}/levels`) : null,
+				]);
+				const categories =
+					((await categoriesRes.json()) as SpeedrunComData<ISpeedrunCom.Category[]>)?.data ?? [];
+				const levels =
+					((await levelsRes?.json()) as SpeedrunComData<ISpeedrunCom.Level[]>)?.data ?? [];
 
-				const searchService = new Moogle<ISpeedrunCom.Category>();
-				categories?.forEach((category) =>
-					searchService.addItem([category.name.toLowerCase()], category),
-				);
-
-				const searchResult = searchService.search(category.toLowerCase());
-				return [...searchResult].map((res) => ({
-					name: res[1].item.name,
-					value: res[1].item.name,
-				}));
+				return buildCategoryAutocompleteChoices(categories, levels, category, useLevelsForILs);
 			}
 		}
 		return [];

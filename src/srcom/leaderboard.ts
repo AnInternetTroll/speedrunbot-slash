@@ -41,12 +41,15 @@ export async function leaderboard(
 	let categoryObj: SpeedrunCom.Level | SpeedrunCom.Category | false = false;
 
 	if (category) {
-		categoryObj = getCategoryObj(category, categories);
+		const perGameCategories = categories.filter((c) => c.type !== "per-level");
+		categoryObj = getCategoryObj(category, perGameCategories);
 		if (!categoryObj) {
 			const levels =
 				(
 					(await (
-						await fetchWithCache(`${SRC_API}/games/${gameObj.id}/levels`)
+						await fetchWithCache(`${SRC_API}/games/${gameObj.id}/levels`, {
+							signal,
+						})
 					).json()) as SpeedrunComData<SpeedrunCom.Level[]>
 				)?.data ?? [];
 			categoryObj = getCategoryObj(category, levels);
