@@ -43,7 +43,8 @@ export async function worldRecord(
 		levelFlag = false;
 
 	if (category) {
-		categoryObj = getCategoryObj(category, categories);
+		const perGameCategories = categories.filter((c) => c.type === "per-game");
+		categoryObj = getCategoryObj(category, perGameCategories);
 		// No matching fullgame cat, so check ILs.
 		if (!categoryObj) {
 			const categories =
@@ -55,6 +56,7 @@ export async function worldRecord(
 					).json()) as SpeedrunComData<SpeedrunCom.Level[]>
 				)?.data ?? [];
 			categoryObj = getCategoryObj(category, categories);
+			levelFlag = true;
 			if (!categoryObj) throw new CommandError("No category found");
 		}
 	} else {

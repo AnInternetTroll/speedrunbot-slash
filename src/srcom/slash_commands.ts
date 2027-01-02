@@ -1,5 +1,3 @@
-/** @jsx BotUI.createElement */
-/** @jsxFrag fragment */
 import {
 	ApplicationCommandInteraction,
 	ApplicationCommandsModule,
@@ -456,7 +454,7 @@ export function buildCategoryAutocompleteChoices(
 	const searchService = new Moogle<{ name: string }>();
 
 	const filteredCategories = useLevelsForILs
-		? categories.filter((cat) => cat.type !== "per-level")
+		? categories.filter((cat) => cat.type === "per-game")
 		: categories;
 
 	for (const cat of filteredCategories) {
@@ -612,7 +610,8 @@ export class SpeedrunCom extends ApplicationCommandsModule {
 		} else if (d.focusedOption.name.includes("category")) {
 			completions.push(...(await SpeedrunCom.#categoryCompletion(d)));
 		}
-		return d.autocomplete(completions);
+		// Discord limits the autocomplete list to 25
+		return d.autocomplete(completions.slice(0, 25));
 	}
 
 	readonly #slashGames: ApplicationCommandHandler = {

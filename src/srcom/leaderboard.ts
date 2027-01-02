@@ -41,7 +41,7 @@ export async function leaderboard(
 	let categoryObj: SpeedrunCom.Level | SpeedrunCom.Category | false = false;
 
 	if (category) {
-		const perGameCategories = categories.filter((c) => c.type !== "per-level");
+		const perGameCategories = categories.filter((c) => c.type === "per-game");
 		categoryObj = getCategoryObj(category, perGameCategories);
 		if (!categoryObj) {
 			const levels =
